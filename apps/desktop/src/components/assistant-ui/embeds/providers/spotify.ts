@@ -1,16 +1,10 @@
 import { bareHost, type EmbedMatcher } from './types'
 
-// Spotify's embed is cross-origin and unmeasurable, so heights are fixed. The
-// compact (152) player covers single items; collections get a short scrollable
-// list (232) rather than the full 352 chrome, which left too much dead space.
-const TYPE_HEIGHT: Record<string, number> = {
-  album: 232,
-  artist: 232,
-  episode: 152,
-  playlist: 232,
-  show: 232,
-  track: 152
-}
+// Spotify's embed has only two layouts: compact (≤152) and full (352). Any
+// in-between height renders the compact player and pads the rest with grey, so
+// we snap to the compact size for every type — tight, no dead space.
+const COMPACT_HEIGHT = 152
+const EMBED_TYPES = new Set(['album', 'artist', 'episode', 'playlist', 'show', 'track'])
 
 export const spotify: EmbedMatcher = url => {
   if (bareHost(url.hostname) !== 'open.spotify.com') {
@@ -23,13 +17,13 @@ export const spotify: EmbedMatcher = url => {
   const type = segments[start] || ''
   const id = segments[start + 1] || ''
 
-  if (!(type in TYPE_HEIGHT) || !/^[A-Za-z0-9]+$/.test(id)) {
+  if (!EMBED_TYPES.has(type) || !/^[A-Za-z0-9]+$/.test(id)) {
     return null
   }
 
   return {
     embedUrl: `https://open.spotify.com/embed/${type}/${id}`,
-    height: TYPE_HEIGHT[type],
+    height: COMPACT_HEIGHT,
     id: `spotify:${type}:${id}`,
     label: 'Spotify',
     maxWidth: 480,
