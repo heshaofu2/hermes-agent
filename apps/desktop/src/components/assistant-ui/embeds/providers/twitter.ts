@@ -18,7 +18,7 @@ export const twitter: EmbedMatcher = url => {
   return {
     id: `twitter:${id}`,
     label: 'X',
-    maxWidth: 550,
+    maxWidth: 440,
     provider: 'twitter',
     renderer: 'tweet',
     sourceUrl: url.toString(),

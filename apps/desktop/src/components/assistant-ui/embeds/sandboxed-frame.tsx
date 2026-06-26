@@ -1,6 +1,6 @@
 'use client'
 
-import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { EMBED_MAX_H, EMBED_MIN_AUTO_H } from './embed-size'
 import { EmbedFail } from './fail'
@@ -54,7 +54,10 @@ export function SandboxedFrame({
     host.replaceChildren()
 
     const webview = document.createElement('webview') as Webview
-    webview.className = 'h-full w-full bg-transparent'
+    webview.className = 'h-full w-full'
+    // Transparent so any region the guest doesn't paint shows the transcript,
+    // not the webview's default white (the "pure white" slab under short posts).
+    webview.style.backgroundColor = 'transparent'
     webview.setAttribute('partition', 'persist:hermes-embed')
     webview.setAttribute('webpreferences', 'contextIsolation=yes,nodeIntegration=no,sandbox=yes')
     webview.setAttribute('src', src)
@@ -112,16 +115,21 @@ export function SandboxedFrame({
     return <EmbedFail label={label} />
   }
 
-  // Ratio frames are width-capped by UrlEmbed (height follows the ratio);
-  // fixed/measured frames cap height directly.
-  const style: CSSProperties = aspectRatio
-    ? { aspectRatio }
-    : { height: autoHeight ? autoH : fixedHeight, maxHeight: EMBED_MAX_H }
+  // Ratio frames are width-capped by UrlEmbed, so height follows the ratio.
+  if (aspectRatio) {
+    return (
+      <div className="relative w-full overflow-hidden" style={{ aspectRatio }}>
+        <div className="size-full" ref={hostRef} />
+        {gateScroll && <ScrollGate />}
+      </div>
+    )
+  }
 
+  // Fixed/measured frames: the host takes the full content height so the guest
+  // never scrolls internally; the wrapper clips it to the cap (no scrollbar).
   return (
-    <div className="relative w-full overflow-hidden" style={style}>
-      <div className="size-full" ref={hostRef} />
-      {gateScroll && <ScrollGate />}
+    <div className="w-full overflow-hidden" style={{ maxHeight: EMBED_MAX_H }}>
+      <div className="w-full" ref={hostRef} style={{ height: autoHeight ? autoH : fixedHeight }} />
     </div>
   )
 }
